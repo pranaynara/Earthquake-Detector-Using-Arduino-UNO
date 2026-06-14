@@ -1,0 +1,138 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// LCD Address (Usually 0x27 or 0x3F)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// ADXL335 Pins
+const int xPin = A0;
+const int yPin = A1;
+const int zPin = A2;
+
+// Buzzer Pin
+const int buzzerPin = 8;
+
+// Calibration Values
+int xRest;
+int yRest;
+int zRest;
+
+// Detection Threshold
+const int threshold = 50;
+
+// Variables
+int xValue, yValue, zValue;
+int xDiff, yDiff, zDiff;
+
+void setup()
+{
+  Serial.begin(9600);
+
+  // LCD Start
+  lcd.init();
+  lcd.backlight();
+
+  // Buzzer
+  pinMode(buzzerPin, OUTPUT);
+  digitalWrite(buzzerPin, LOW);
+
+  // Welcome Screen
+  lcd.setCursor(0, 0);
+  lcd.print("Earthquake");
+  lcd.setCursor(0, 1);
+  lcd.print("Detector");
+
+  delay(3000);
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Calibrating...");
+  delay(2000);
+
+  // Calibration
+  xRest = analogRead(xPin);
+  yRest = analogRead(yPin);
+  zRest = analogRead(zPin);
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("System Ready");
+  delay(2000);
+
+  lcd.clear();
+}
+
+void loop()
+{
+  // Read Accelerometer Values
+  xValue = analogRead(xPin);
+  yValue = analogRead(yPin);
+  zValue = analogRead(zPin);
+
+  // Difference Calculation
+  xDiff = abs(xValue - xRest);
+  yDiff = abs(yValue - yRest);
+  zDiff = abs(zValue - zRest);
+
+  // Display on Serial Monitor
+  Serial.print("X = ");
+  Serial.print(xValue);
+
+  Serial.print("  Y = ");
+  Serial.print(yValue);
+
+  Serial.print("  Z = ");
+  Serial.println(zValue);
+
+  // Earthquake Detection
+  if (xDiff > threshold ||
+      yDiff > threshold ||
+      zDiff > threshold)
+  {
+    earthquakeAlert();
+  }
+  else
+  {
+    normalMode();
+  }
+
+  delay(100);
+}
+
+void normalMode()
+{
+  lcd.setCursor(0, 0);
+  lcd.print("Status:NORMAL ");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Monitoring... ");
+
+  noTone(buzzerPin);
+}
+
+void earthquakeAlert()
+{
+  lcd.clear();
+
+  lcd.setCursor(0, 0);
+  lcd.print("EARTHQUAKE !!!");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Take Shelter!");
+
+  // Buzzer Sound
+  for(int i=0;i<3;i++)
+  {
+    tone(buzzerPin, 1000);
+    delay(200);
+
+    noTone(buzzerPin);
+    delay(100);
+  }
+
+  Serial.println("EARTHQUAKE DETECTED!");
+
+  delay(500);
+
+  lcd.clear();
+}
